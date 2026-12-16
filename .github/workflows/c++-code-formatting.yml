@@ -56,6 +56,7 @@ jobs:
         id: clang_format
         run: |
           set -x
+          mkdir -p handoff
           # $BASE_BRANCH is the branch the PR will be merged into, NOT the
           # commit this PR derives from! For that, we need to find the latest
           # common ancestor between the PR and the branch we are merging into.
@@ -63,7 +64,9 @@ jobs:
           # Find changed files, ignoring binary files.
           readarray -d '' commit_files < \
             <(git diff -z --diff-filter d --name-only "$base_commit")
-          [ ${#commit_files[@]} -gt 0 ] || { echo "No files to check"; exit 0; }
+          # record "nothing to fix" before exiting early
+          [ ${#commit_files[@]} -gt 0 ] ||
+            { echo "No files to check"; echo 0 > handoff/has_updates; exit 0; }
 
           # Check for invalid file extensions for C++ code.
           have_invalid_extension=
@@ -91,12 +94,13 @@ jobs:
           git-clang-format --commit "$base_commit" --style file "${commit_files[@]}" || git add -u
 
           if git diff --staged --exit-code; then
+            echo 0 > handoff/has_updates
             exit 0
           fi
 
           git commit -am 'Please consider the following formatting changes'
-          mkdir -p handoff
           git format-patch -1 --stdout > handoff/cleanup.patch
+          echo 1 > handoff/has_updates
           cat << EOF >> "$GITHUB_STEP_SUMMARY"
           # clang-format failed
 
