@@ -38,7 +38,7 @@ permissions: {}
 
 jobs:
   cleanup:
-    if: github.repository_owner == 'AliceO2Group'
+    if: github.repository_owner == 'vkucera'
     runs-on: ubuntu-24.04
     permissions:
       actions: read
